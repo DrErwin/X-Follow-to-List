@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
-  "version": "0.1.9",
+  "version": "0.2.0",
   "description": "__MSG_extensionDescription__",
   "default_locale": "en",
   "homepage_url": "https://github.com/DrErwin/X-Follow-to-List",
@@ -34,7 +34,7 @@
     },
     {
       "matches": ["https://x.com/*", "https://twitter.com/*"],
-      "js": ["src/job-state.js", "src/data-store.js", "src/content.js"],
+      "js": ["src/job-state.js", "src/data-store.js", "src/account-state.js", "src/account-import.js", "src/content.js"],
       "run_at": "document_idle"
     }
   ]
