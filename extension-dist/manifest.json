@@ -13,6 +13,10 @@
   },
   "permissions": ["storage"],
   "host_permissions": ["https://x.com/*", "https://twitter.com/*"],
+  "options_ui": {
+    "page": "src/options.html",
+    "open_in_tab": false
+  },
   "background": {
     "service_worker": "src/background.js"
   },
@@ -34,7 +38,7 @@
     },
     {
       "matches": ["https://x.com/*", "https://twitter.com/*"],
-      "js": ["src/job-state.js", "src/data-store.js", "src/account-state.js", "src/account-import.js", "src/content.js"],
+      "js": ["src/i18n.js", "src/job-state.js", "src/data-store.js", "src/account-state.js", "src/account-import.js", "src/content.js"],
       "run_at": "document_idle"
     }
   ]

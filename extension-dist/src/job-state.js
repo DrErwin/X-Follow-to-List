@@ -42,7 +42,7 @@
     job.queue.forEach((item) => {
       if (item.status === "in_flight") {
         item.status = "retryable";
-        item.lastError = "浏览器关闭或页面刷新后自动回收";
+        item.lastError = (globalThis.XI18n?.t || String)("浏览器关闭或页面刷新后自动回收");
       }
     });
     if (job.status === "running" || job.status === "in_flight") {

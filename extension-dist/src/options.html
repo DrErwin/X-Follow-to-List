@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>X Follow to List</title>
+  <style>
+    body { margin: 16px; min-width: 300px; font: 14px system-ui, sans-serif; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; }
+    select { padding: 4px 6px; font: inherit; }
+    #status { min-height: 1.3em; margin: 10px 0 0; color: #2e7d32; }
+  </style>
+</head>
+<body>
+  <label for="lang">Interface language / 界面语言</label>
+  <select id="lang">
+    <option value="en">English</option>
+    <option value="zh">中文（简体）</option>
+  </select>
+  <p id="status" role="status"></p>
+  <script src="i18n.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

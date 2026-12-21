@@ -284,7 +284,7 @@
       const retryable = [400, 401, 403, 429].includes(status) || status >= 500;
       const retryHeader = response.headers.get("retry-after");
       const retryAfterMs = retryHeader ? Math.max(0, /^\d+$/.test(retryHeader) ? Number(retryHeader) * 1000 : Date.parse(retryHeader) - Date.now()) || 0 : 0;
-      if (retryable) return reply({ ok: false, halt: true, retryable: true, status, retryAfterMs, message: errors[0]?.message || `X 暂停或拒绝了账号查询（HTTP ${status}），请等待冷却后重试` });
+      if (retryable) return reply({ ok: false, halt: true, retryable: true, status, retryAfterMs, message: errors[0]?.message || "X 暂停或拒绝了账号查询（HTTP {0}），请等待冷却后重试" });
       if (status === 404) {
         lookupTemplate = null;
         return reply({ ok: false, halt: true, status, message: "账号查询接口已失效，请刷新页面并重新打开个人主页" });

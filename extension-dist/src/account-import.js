@@ -3,6 +3,7 @@
   const MAX_TEXT = 1024 * 1024;
   const MAX_USERS = 5000;
   const HANDLE_RE = /^[a-zA-Z0-9_]{1,15}$/;
+  const t = (text, ...args) => global.XI18n ? global.XI18n.t(text, ...args) : String(text).replace(/\{(\d+)\}/g, (match, i) => (i in args ? String(args[i]) : match));
   const RESERVED = new Set(["home", "explore", "notifications", "messages", "settings", "i", "search", "compose", "intent", "share", "login", "logout", "signup", "tos", "privacy"]);
 
   function csvRows(text) {
@@ -24,7 +25,7 @@
         }
       } else cell += char;
     }
-    if (quoted) throw new Error("CSV 引号未闭合，请检查文件格式");
+    if (quoted) throw new Error(t("CSV 引号未闭合，请检查文件格式"));
     row.push(cell.trim());
     rows.push(row);
     return rows.filter((cells) => cells.some(Boolean));
@@ -32,7 +33,7 @@
 
   function parse(text) {
     text = String(text || "").replace(/^\uFEFF/, "");
-    if (text.length > MAX_TEXT) throw new Error("名单过大，请使用不超过 1 MB 的文本");
+    if (text.length > MAX_TEXT) throw new Error(t("名单过大，请使用不超过 1 MB 的文本"));
     const rows = csvRows(text);
     const column = rows.length > 1 ? rows[0].findIndex((cell) => /^(handle|screen_name|username|profile_url|url)$/i.test(cell)) : -1;
     const tokens = column >= 0 ? rows.slice(1).map((row) => row[column] || "") : rows.flat();
@@ -53,7 +54,7 @@
       seen.add(key);
       handles.push(handle);
     }
-    if (handles.length > MAX_USERS) throw new Error("每次最多解析 5,000 个账号");
+    if (handles.length > MAX_USERS) throw new Error(t("每次最多解析 5,000 个账号"));
     return { handles, invalid, duplicates };
   }
 
@@ -79,7 +80,7 @@
 
     global.addEventListener("message", (event) => {
       if (event.source !== global || event.data?.source !== SOURCE) return;
-      if (event.data.kind === "X_LOOKUP_READY" && !running && !attempted) refs.status.textContent = "已连接账号查询。粘贴名单后点击“解析名单”，再在下方勾选要添加的账号。";
+      if (event.data.kind === "X_LOOKUP_READY" && !running && !attempted) refs.status.textContent = t("已连接账号查询。粘贴名单后点击“解析名单”，再在下方勾选要添加的账号。");
       if (event.data.kind !== "X_LOOKUP_RESULT") return;
       const resolve = pending.get(event.data.requestId);
       if (resolve) { pending.delete(event.data.requestId); resolve(event.data); }
@@ -90,7 +91,7 @@
       return new Promise((resolve) => {
         const timer = setTimeout(() => {
           pending.delete(requestId);
-          resolve({ ok: false, halt: true, retryable: true, status: 0, message: "账号查询超时，请检查网络后重试" });
+          resolve({ ok: false, halt: true, retryable: true, status: 0, message: t("账号查询超时，请检查网络后重试") });
         }, 35000);
         pending.set(requestId, (result) => { clearTimeout(timer); resolve(result); });
         global.postMessage({ source: SOURCE, kind: "LOOKUP_USER", requestId, handle }, "*");
@@ -105,16 +106,16 @@
     async function run() {
       if (running) return;
       if (getCooldown() > Date.now()) {
-        refs.status.textContent = `账号查询冷却中，请约 ${Math.ceil((getCooldown() - Date.now()) / 60000)} 分钟后重试`;
+        refs.status.textContent = t("账号查询冷却中，请约 {0} 分钟后重试", Math.ceil((getCooldown() - Date.now()) / 60000));
         return;
       }
-      if (!canImport()) return showToast("请先暂停导入任务并等待当前请求结束；限流冷却期间不能解析名单");
+      if (!canImport()) return showToast(t("请先暂停导入任务并等待当前请求结束；限流冷却期间不能解析名单"));
       let parsed;
       try { parsed = parse(input.value); }
       catch (error) { refs.status.textContent = error.message; return; }
       if (!parsed.handles.length) {
-        refs.status.textContent = "没有可解析的用户名，请检查输入格式";
-        refs.errors.textContent = parsed.invalid.map((token) => `格式无效：${token}`).join("\n");
+        refs.status.textContent = t("没有可解析的用户名，请检查输入格式");
+        refs.errors.textContent = parsed.invalid.map((token) => t("格式无效：{0}", token)).join("\n");
         refs.errors.hidden = !parsed.invalid.length;
         return;
       }
@@ -125,9 +126,9 @@
         return !user || (refs.refresh.checked && ["followers", "following", "posts"].some((key) => user[key] == null));
       });
       const existing = parsed.handles.length - fresh.length;
-      const errors = parsed.invalid.map((token) => `格式无效：${token}`);
+      const errors = parsed.invalid.map((token) => t("格式无效：{0}", token));
       if (getUsers().length + fresh.length > MAX_USERS) {
-        refs.status.textContent = "本地账号总数将超过 5,000，请先清除不需要的账号再解析";
+        refs.status.textContent = t("本地账号总数将超过 5,000，请先清除不需要的账号再解析");
         return;
       }
       running = true;
@@ -139,7 +140,7 @@
       let done = 0, succeeded = 0, refreshed = 0;
       const settings = getSettings();
       const update = () => {
-        refs.status.textContent = `${running ? "解析中" : stopped ? "解析已停止" : "解析完成"} · 已处理 ${done}/${handles.length} · 新增 ${succeeded} · 已收录 ${existing} · 补查 ${refreshed} · 重复 ${parsed.duplicates} · 无效 ${parsed.invalid.length} · 查询失败 ${errors.length - parsed.invalid.length}`;
+        refs.status.textContent = `${t(running ? "解析中" : stopped ? "解析已停止" : "解析完成")} · ${t("已处理 {0}/{1} · 新增 {2} · 已收录 {3} · 补查 {4} · 重复 {5} · 无效 {6} · 查询失败 {7}", done, handles.length, succeeded, existing, refreshed, parsed.duplicates, parsed.invalid.length, errors.length - parsed.invalid.length)}`;
         refs.errors.textContent = errors.join("\n");
         refs.errors.hidden = !errors.length;
       };
@@ -154,7 +155,7 @@
             if (known.has(handle.toLowerCase())) refreshed++;
             else succeeded++;
           } else {
-            errors.push(`@${handle}：${result.message || "未返回匹配的账号资料"}`);
+            errors.push(t("@{0}：{1}", handle, t(result.message || "未返回匹配的账号资料", result.status)));
             if (result.retryable) await onRateLimit(result);
             if (result.halt) stopped = true;
           }
@@ -163,20 +164,20 @@
             const seconds = Number(settings.betweenMin) + Math.random() * (Number(settings.betweenMax) - Number(settings.betweenMin));
             const batch = done % Number(settings.batchSize) === 0;
             const minutes = Number(settings.pauseMin) + Math.random() * (Number(settings.pauseMax) - Number(settings.pauseMin));
-            if (batch) refs.status.textContent += ` · 批次暂停约 ${Math.ceil(minutes)} 分钟`;
+            if (batch) refs.status.textContent += t(" · 批次暂停约 {0} 分钟", Math.ceil(minutes));
             await wait(batch ? minutes * 60000 : seconds * 1000);
           }
         }
       } catch (error) {
         stopped = true;
-        errors.push(error?.message || "解析中断，请重试");
+        errors.push(error?.message || t("解析中断，请重试"));
       } finally {
         running = false;
         input.disabled = refs.parse.disabled = refs.file.disabled = refs.refresh.disabled = false;
         refs.stop.hidden = true;
         update();
-        if (getCooldown() > Date.now()) refs.status.textContent += ` · 冷却约 ${Math.ceil((getCooldown() - Date.now()) / 60000)} 分钟`;
-        if (parsed.handles.length) refs.status.textContent += " · 请在下方勾选账号后导入到列表；默认复用缓存，勾选选项才补查未知统计";
+        if (getCooldown() > Date.now()) refs.status.textContent += t(" · 冷却约 {0} 分钟", Math.ceil((getCooldown() - Date.now()) / 60000));
+        if (parsed.handles.length) refs.status.textContent += t(" · 请在下方勾选账号后导入到列表；默认复用缓存，勾选选项才补查未知统计");
         onStateChange();
       }
     }
@@ -184,16 +185,16 @@
     refs.parse.addEventListener("click", run);
     refs.stop.addEventListener("click", () => {
       stopped = true;
-      refs.status.textContent = "正在停止解析，等待当前查询结束…";
+      refs.status.textContent = t("正在停止解析，等待当前查询结束…");
     });
     refs.file.addEventListener("click", () => refs.input.click());
     refs.input.addEventListener("change", async () => {
       const file = refs.input.files?.[0];
       refs.input.value = "";
       if (!file || running) return;
-      if (file.size > MAX_TEXT) { refs.status.textContent = "文件过大，请使用不超过 1 MB 的 TXT / CSV"; return; }
+      if (file.size > MAX_TEXT) { refs.status.textContent = t("文件过大，请使用不超过 1 MB 的 TXT / CSV"); return; }
       try { input.value = await file.text(); await run(); }
-      catch (error) { refs.status.textContent = `读取名单失败：${error?.message || "文件不可读"}`; }
+      catch (error) { refs.status.textContent = t("读取名单失败：{0}", error?.message || t("文件不可读")); }
     });
     return {
       get running() { return running; },
@@ -204,7 +205,7 @@
         refs.refresh.checked = false;
         refs.errors.textContent = "";
         refs.errors.hidden = true;
-        refs.status.textContent = "名单已清空；重新解析时仍可复用账号缓存";
+        refs.status.textContent = t("名单已清空；重新解析时仍可复用账号缓存");
       }
     };
   }

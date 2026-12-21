@@ -3,6 +3,7 @@
   const STORAGE_KEY = "x-list-curator-state-v1";
   const EXTENSION_VERSION = chrome.runtime.getManifest().version;
   const SOURCE_LABELS = { custom: "自定义名单", following: "关注列表", legacy: "历史缓存" };
+  const t = globalThis.XI18n.t;
   const ROW_HEIGHT = 104;
   const VISIBLE_ROWS = 14;
   const DEFAULT_SETTINGS = {
@@ -249,25 +250,25 @@
   }
 
   function formatNumber(value) {
-    return Number(value || 0).toLocaleString("zh-CN");
+    return Number(value || 0).toLocaleString(globalThis.XI18n.lang === "en" ? "en-US" : "zh-CN");
   }
 
   function formatMetric(value) {
-    return value == null ? "未知" : formatNumber(value);
+    return value == null ? t("未知") : formatNumber(value);
   }
 
   function formatDuration(ms) {
     const seconds = Math.max(0, Math.ceil(ms / 1000));
-    if (seconds < 60) return `${seconds} 秒`;
-    return `${Math.ceil(seconds / 60)} 分钟`;
+    if (seconds < 60) return t("{0} 秒", seconds);
+    return t("{0} 分钟", Math.ceil(seconds / 60));
   }
 
   function jobStatusLabel(status) {
-    return ({ draft: "待开始", running: "导入中", paused: "已暂停", cooldown: "冷却中", completed: "已完成" }[status]) || status || "无任务";
+    return t(({ draft: "待开始", running: "导入中", paused: "已暂停", cooldown: "冷却中", completed: "已完成" }[status]) || status || "无任务");
   }
 
   function itemStatusLabel(status) {
-    return ({ pending: "待处理", retryable: "等待重试", succeeded: "已加入", already_member: "已在列表", failed: "失败", skipped: "跳过" }[status]) || status;
+    return t(({ pending: "待处理", retryable: "等待重试", succeeded: "已加入", already_member: "已在列表", failed: "失败", skipped: "跳过" }[status]) || status);
   }
 
   function recomputeJobStats(job) {
@@ -284,7 +285,7 @@
     try {
       await globalThis.XListStore.save(state);
     } catch (error) {
-      showToast(`本地保存失败：${error?.message || "storage error"}`);
+      showToast(t("本地保存失败：{0}", error?.message || "storage error"));
     }
   }
 
@@ -431,6 +432,7 @@
       mergeUsers: (users) => mergeUsers(users, "custom"),
       showToast
     });
+    globalThis.XI18n.translateTree(shadow);
     shadow.addEventListener("click", onClick);
     shadow.addEventListener("input", onInput);
     shadow.addEventListener("change", onChange);
@@ -538,7 +540,7 @@
     if (!refs.matchCount) return;
     const count = filteredUsers(state.filterDraft).length;
     const pending = !sameFilters(state.filterDraft, state.filters);
-    refs.matchCount.textContent = `${pending ? "预览" : "已匹配"} ${formatNumber(count)} 人`;
+    refs.matchCount.textContent = t(pending ? "预览 {0} 人" : "已匹配 {0} 人", formatNumber(count));
     refs.matchCount.classList.toggle("pending", pending);
   }
 
@@ -547,7 +549,7 @@
     refs.listViewport.scrollTop = 0;
     persistNow();
     render();
-    showToast("已应用筛选条件");
+    showToast(t("已应用筛选条件"));
   }
 
   function clearFilters() {
@@ -556,7 +558,7 @@
     refs.listViewport.scrollTop = 0;
     persistNow();
     render();
-    showToast("已清除全部筛选条件");
+    showToast(t("已清除全部筛选条件"));
   }
 
   function renderList() {
@@ -564,7 +566,7 @@
     runtime.filteredUsers = filteredUsers();
     const users = runtime.filteredUsers;
     if (!users.length) {
-      refs.listViewport.innerHTML = `<div class="empty">${state.collections[state.activeSource].length ? "本组没有符合当前筛选条件的账号。" : state.activeSource === "custom" ? "粘贴名单并解析，结果会直接显示在这里。" : state.activeSource === "following" ? "打开自己的 Following 页面并滚动，即可在这里查看捕获的账号。" : "历史账号已归入对应来源。"}</div>`;
+      refs.listViewport.innerHTML = `<div class="empty">${t(state.collections[state.activeSource].length ? "本组没有符合当前筛选条件的账号。" : state.activeSource === "custom" ? "粘贴名单并解析，结果会直接显示在这里。" : state.activeSource === "following" ? "打开自己的 Following 页面并滚动，即可在这里查看捕获的账号。" : "历史账号已归入对应来源。")}</div>`;
       return;
     }
     const scrollTop = refs.listViewport.scrollTop;
@@ -573,7 +575,7 @@
     const checked = selectedSet();
     const rows = users.slice(start, end).map((user) => {
       const avatar = user.avatar ? `<img class="avatar" loading="lazy" referrerpolicy="no-referrer" src="${escapeHtml(user.avatar)}" alt="">` : `<div class="avatar"></div>`;
-      return `<label class="list-row"><input class="row-check" type="checkbox" aria-label="选择 @${escapeHtml(user.handle)}" data-user-id="${escapeHtml(user.id)}" ${checked.has(user.id) ? "checked" : ""}><span>${avatar}</span><span class="user-main"><span class="user-name"><strong>${escapeHtml(user.name || user.handle)}</strong>${user.verified ? '<span class="badge">●</span>' : ''}</span><span class="handle">@${escapeHtml(user.handle)}</span><span class="bio">${escapeHtml(user.bio || "暂无简介")}</span><span class="metrics">粉丝 ${formatMetric(user.followers)} · 关注 ${formatMetric(user.following)} · 发帖 ${formatMetric(user.posts)}${user.location ? ` · ${escapeHtml(user.location)}` : ""}${user.mutual ? " · 互关" : ""}</span></span></label>`;
+      return `<label class="list-row"><input class="row-check" type="checkbox" aria-label="${t("选择 @{0}", escapeHtml(user.handle))}" data-user-id="${escapeHtml(user.id)}" ${checked.has(user.id) ? "checked" : ""}><span>${avatar}</span><span class="user-main"><span class="user-name"><strong>${escapeHtml(user.name || user.handle)}</strong>${user.verified ? '<span class="badge">●</span>' : ''}</span><span class="handle">@${escapeHtml(user.handle)}</span><span class="bio">${escapeHtml(user.bio || t("暂无简介"))}</span><span class="metrics">${t("粉丝 {0} · 关注 {1} · 发帖 {2}", formatMetric(user.followers), formatMetric(user.following), formatMetric(user.posts))}${user.location ? ` · ${escapeHtml(user.location)}` : ""}${user.mutual ? t(" · 互关") : ""}</span></span></label>`;
     }).join("");
     const top = start * ROW_HEIGHT;
     const bottom = Math.max(0, (users.length - end) * ROW_HEIGHT);
@@ -593,35 +595,35 @@
     const checked = selectedSet();
     const visibleSelected = runtime.filteredUsers.filter((user) => checked.has(user.id)).length;
     const sourceSelected = state.collections[state.activeSource].filter((id) => checked.has(id)).length;
-    refs.resultsTitle.textContent = `${SOURCE_LABELS[state.activeSource]}结果`;
-    refs.selectionCount.textContent = `本组已选 ${formatNumber(sourceSelected)} 人`;
-    refs.selectionScope.textContent = `当前结果 ${formatNumber(runtime.filteredUsers.length)} 人 · 全部已选 ${formatNumber(state.selectedIds.length)} 人`;
-    refs.captureCount.textContent = `共用缓存 ${formatNumber(state.users.length)} 人`;
+    refs.resultsTitle.textContent = t("{0}结果", t(SOURCE_LABELS[state.activeSource]));
+    refs.selectionCount.textContent = t("本组已选 {0} 人", formatNumber(sourceSelected));
+    refs.selectionScope.textContent = t("当前结果 {0} 人 · 全部已选 {1} 人", formatNumber(runtime.filteredUsers.length), formatNumber(state.selectedIds.length));
+    refs.captureCount.textContent = t("共用缓存 {0} 人", formatNumber(state.users.length));
     refs.clearCaptured.disabled = state.users.length === 0;
     refs.selectFiltered.disabled = false;
     refs.clearSelection.disabled = sourceSelected === 0;
     refs.clearSource.disabled = !state.collections[state.activeSource].length || Boolean(runtime.accountImport?.running);
-    refs.clearSource.textContent = `清空${SOURCE_LABELS[state.activeSource]}`;
-    refs.selectionCount.title = `当前筛选结果中已选 ${visibleSelected} 人`;
+    refs.clearSource.textContent = t("清空{0}", t(SOURCE_LABELS[state.activeSource]));
+    refs.selectionCount.title = t("当前筛选结果中已选 {0} 人", visibleSelected);
   }
 
   function renderPageStatus() {
     const ready = runtime.sessionReady;
     refs.sessionDot.classList.toggle("ready", ready);
-    if (runtime.storageCorrupt) refs.pageStatus.textContent = "本地状态结构异常，当前仅可查看，已阻止写操作";
-    else if (ready && runtime.sessionFingerprint) refs.pageStatus.textContent = `已连接当前 X 会话 · ${isFollowingPage() ? "可滚动捕获账号或解析名单" : "可解析自定义名单"}`;
-    else if (ready) refs.pageStatus.textContent = "已监听页面会话，但还未得到可用于校验的会话指纹";
-    else if (runtime.hookReady) refs.pageStatus.textContent = "已监听页面请求，请打开个人主页或 Following 页面连接会话…";
-    else refs.pageStatus.textContent = "正在连接 X 页面…";
+    if (runtime.storageCorrupt) refs.pageStatus.textContent = t("本地状态结构异常，当前仅可查看，已阻止写操作");
+    else if (ready && runtime.sessionFingerprint) refs.pageStatus.textContent = t("已连接当前 X 会话 · {0}", t(isFollowingPage() ? "可滚动捕获账号或解析名单" : "可解析自定义名单"));
+    else if (ready) refs.pageStatus.textContent = t("已监听页面会话，但还未得到可用于校验的会话指纹");
+    else if (runtime.hookReady) refs.pageStatus.textContent = t("已监听页面请求，请打开个人主页或 Following 页面连接会话…");
+    else refs.pageStatus.textContent = t("正在连接 X 页面…");
   }
 
   function renderJob() {
     const job = state.job;
     refs.footerPause.hidden = !runtime.running;
-    refs.footerProgress.textContent = runtime.accountImport?.running ? "正在解析名单" : job ? `${jobStatusLabel(job.status)} · ${globalThis.XListJob.progress(job).done}/${job.queue.length}` : "预览并勾选后添加";
+    refs.footerProgress.textContent = runtime.accountImport?.running ? t("正在解析名单") : job ? `${jobStatusLabel(job.status)} · ${globalThis.XListJob.progress(job).done}/${job.queue.length}` : t("预览并勾选后添加");
     refs.jobCard.hidden = !job;
     if (!job) {
-      refs.start.textContent = `导入已选 ${state.selectedIds.length} 人`;
+      refs.start.textContent = t("导入已选 {0} 人", state.selectedIds.length);
       refs.start.disabled = Boolean(runtime.accountImport?.running);
       return;
     }
@@ -631,17 +633,17 @@
     refs.jobProgressText.textContent = `${p.done} / ${p.total}`;
     refs.progressFill.style.width = `${p.percent}%`;
     const current = globalThis.XListJob.firstRunnable(job);
-    refs.jobMeta.textContent = `${p.pending} 人待处理 · ${job.successCount || 0} 成功 · ${job.alreadyCount || 0} 已存在 · ${job.failureCount || 0} 失败${current ? ` · 下一位 @${escapeHtml(state.users.find((u) => u.id === current.userId)?.handle || current.userId)}` : ""}`;
+    refs.jobMeta.textContent = t("{0} 人待处理 · {1} 成功 · {2} 已存在 · {3} 失败", p.pending, job.successCount || 0, job.alreadyCount || 0, job.failureCount || 0) + (current ? t(" · 下一位 @{0}", escapeHtml(state.users.find((u) => u.id === current.userId)?.handle || current.userId)) : "");
     const batchCooldown = job.status === "cooldown" && job.cooldownReason === "batch";
     const batchWaiting = batchCooldown && job.cooldownUntil > Date.now();
     const platformWaiting = job.status === "cooldown" && job.cooldownReason === "platform" && job.cooldownUntil > Date.now();
-    if (batchWaiting) refs.cooldownText.textContent = `约 ${formatDuration(job.cooldownUntil - Date.now())} 后自动继续`;
-    else if (batchCooldown) refs.cooldownText.textContent = "等待 X 会话连接后自动继续";
-    else if (platformWaiting) refs.cooldownText.textContent = `约 ${formatDuration(job.cooldownUntil - Date.now())} 后可继续`;
-    else refs.cooldownText.textContent = job.status === "completed" ? "队列已完成" : "";
-    refs.start.textContent = job.status === "completed" ? `导入已选 ${state.selectedIds.length} 人` : (job.status === "running" ? "导入进行中" : (batchWaiting ? "取消等待，继续任务" : (platformWaiting ? "等待 X 冷却" : "继续上次导入")));
+    if (batchWaiting) refs.cooldownText.textContent = t("约 {0} 后自动继续", formatDuration(job.cooldownUntil - Date.now()));
+    else if (batchCooldown) refs.cooldownText.textContent = t("等待 X 会话连接后自动继续");
+    else if (platformWaiting) refs.cooldownText.textContent = t("约 {0} 后可继续", formatDuration(job.cooldownUntil - Date.now()));
+    else refs.cooldownText.textContent = job.status === "completed" ? t("队列已完成") : "";
+    refs.start.textContent = job.status === "completed" ? t("导入已选 {0} 人", state.selectedIds.length) : t(job.status === "running" ? "导入进行中" : (batchWaiting ? "取消等待，继续任务" : (platformWaiting ? "等待 X 冷却" : "继续上次导入")));
     refs.start.disabled = runtime.running || platformWaiting || Boolean(runtime.accountImport?.running);
-    refs.resume.textContent = batchWaiting ? "取消等待" : "继续";
+    refs.resume.textContent = t(batchWaiting ? "取消等待" : "继续");
     refs.resume.disabled = runtime.running || job.status === "completed" || platformWaiting;
     refs.pause.disabled = !runtime.running && !["running", "cooldown"].includes(job.status);
   }
@@ -649,19 +651,19 @@
   function renderConfirmation() {
     const parsed = parseListUrl(refs.listUrl.value || state.listUrl);
     const pending = state.job ? globalThis.XListJob.progress(state.job).pending : state.selectedIds.length;
-    refs.confirmSummary.textContent = `目标列表：${parsed ? `${parsed.id}（链接有效）` : "未设置或链接无效"} · 已选择：${state.selectedIds.length} 人 · 待导入：${pending} 人`;
+    refs.confirmSummary.textContent = t("目标列表：{0} · 已选择：{1} 人 · 待导入：{2} 人", parsed ? t("{0}（链接有效）", parsed.id) : t("未设置或链接无效"), state.selectedIds.length, pending);
   }
 
   function renderHistory() {
     const history = Array.isArray(state.history) ? state.history : [];
     refs.historySection.hidden = history.length === 0;
-    refs.historyCount.textContent = `${history.length} 个`;
+    refs.historyCount.textContent = t("{0} 个", history.length);
     refs.historyList.innerHTML = history.map((job) => {
       recomputeJobStats(job);
       const p = globalThis.XListJob.progress(job);
       const failed = job.queue.filter((item) => item.status === "failed").length;
       const listLabel = escapeHtml(job.listUrl || `list/${job.listId}`);
-      return `<article class="history-item" data-history-id="${escapeHtml(job.id)}"><strong>${jobStatusLabel(job.status)} · ${p.done}/${p.total}</strong><div class="history-meta">${listLabel} · 成功 ${job.successCount || 0} · 已存在 ${job.queue.filter((item) => item.status === "already_member").length} · 失败 ${failed}</div><div class="history-actions"><button data-action="retryHistory" data-history-id="${escapeHtml(job.id)}" ${failed ? "" : "disabled"}>重试失败项</button><button data-action="exportHistory" data-history-id="${escapeHtml(job.id)}">导出</button><button class="danger" data-action="deleteHistory" data-history-id="${escapeHtml(job.id)}">删除</button></div></article>`;
+      return `<article class="history-item" data-history-id="${escapeHtml(job.id)}"><strong>${jobStatusLabel(job.status)} · ${p.done}/${p.total}</strong><div class="history-meta">${listLabel} · ${t("成功 {0} · 已存在 {1} · 失败 {2}", job.successCount || 0, job.queue.filter((item) => item.status === "already_member").length, failed)}</div><div class="history-actions"><button data-action="retryHistory" data-history-id="${escapeHtml(job.id)}" ${failed ? "" : "disabled"}>${t("重试失败项")}</button><button data-action="exportHistory" data-history-id="${escapeHtml(job.id)}">${t("导出")}</button><button class="danger" data-action="deleteHistory" data-history-id="${escapeHtml(job.id)}">${t("删除")}</button></div></article>`;
     }).join("");
   }
 
@@ -698,7 +700,7 @@
     for (const source of globalThis.XListAccounts.SOURCES) {
       const ids = state.collections[source];
       const selected = ids.filter((id) => checked.has(id)).length;
-      shadow.querySelector(`[data-source-count="${source}"]`).textContent = `${ids.length} 人${selected ? ` · 已选 ${selected}` : ""}`;
+      shadow.querySelector(`[data-source-count="${source}"]`).textContent = t("{0} 人", ids.length) + (selected ? t(" · 已选 {0}", selected) : "");
     }
     const slot = shadow.querySelector(`[data-results-slot="${state.activeSource}"]`);
     if (refs.accountResults.parentNode !== slot) slot.appendChild(refs.accountResults);
@@ -711,39 +713,39 @@
   }
 
   function clearCurrentSource() {
-    if (runtime.storageCorrupt) return showToast("本地状态异常，已阻止修改名单");
-    if (runtime.accountImport?.running) return showToast("请先停止名单解析，再清空名单");
+    if (runtime.storageCorrupt) return showToast(t("本地状态异常，已阻止修改名单"));
+    if (runtime.accountImport?.running) return showToast(t("请先停止名单解析，再清空名单"));
     const source = state.activeSource;
     if (!state.collections[source].length) return;
-    if (!window.confirm(`清空${SOURCE_LABELS[source]}？共用账号缓存仍会保留，不会修改 X 列表或当前任务。`)) return;
+    if (!window.confirm(t("清空{0}？共用账号缓存仍会保留，不会修改 X 列表或当前任务。", t(SOURCE_LABELS[source])))) return;
     globalThis.XListAccounts.clearSource(state, source);
     if (source === "following") resetFollowingCapture();
     if (source === "custom") runtime.accountImport.reset();
     persistNow();
     render();
-    showToast("本组名单已清空，账号资料仍保留在共用缓存中");
+    showToast(t("本组名单已清空，账号资料仍保留在共用缓存中"));
   }
 
   function mergeUsers(incoming, source) {
     if (runtime.storageCorrupt) return;
     const { overflow } = globalThis.XListAccounts.merge(state, incoming, source);
-    if (overflow) showToast("共用缓存已达到 5,000 个账号，请清除不需要的缓存后重试");
+    if (overflow) showToast(t("共用缓存已达到 5,000 个账号，请清除不需要的缓存后重试"));
     persistSoon();
     if (runtime.panelOpen) render();
   }
 
   function clearCapturedUsers() {
-    if (runtime.storageCorrupt) return showToast("本地状态异常，已阻止修改缓存");
-    if (runtime.accountImport?.running) return showToast("请先停止名单解析，再清除账号");
-    if (!state.users.length) return showToast("当前没有账号缓存");
-    if (!window.confirm("清除所有来源的账号缓存、名单和勾选状态？X 列表成员、当前任务、历史记录和冷却时间不受影响。")) return;
+    if (runtime.storageCorrupt) return showToast(t("本地状态异常，已阻止修改缓存"));
+    if (runtime.accountImport?.running) return showToast(t("请先停止名单解析，再清除账号"));
+    if (!state.users.length) return showToast(t("当前没有账号缓存"));
+    if (!window.confirm(t("清除所有来源的账号缓存、名单和勾选状态？X 列表成员、当前任务、历史记录和冷却时间不受影响。"))) return;
     globalThis.XListAccounts.clearAll(state);
     runtime.accountImport.reset();
     runtime.filteredUsers = [];
     resetFollowingCapture();
     persistNow();
     render();
-    showToast("已清除全部账号缓存；任务、历史记录和冷却时间已保留");
+    showToast(t("已清除全部账号缓存；任务、历史记录和冷却时间已保留"));
   }
 
   function selectFiltered() {
@@ -771,7 +773,7 @@
 
   function exportCsv() {
     const chosen = state.users.filter((user) => state.selectedIds.includes(user.id));
-    if (!chosen.length) return showToast("请先选择至少一个用户");
+    if (!chosen.length) return showToast(t("请先选择至少一个用户"));
     const headers = ["USERID", "handle", "name", "bio", "location", "followers", "following", "posts"];
     const csvCell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
     const csv = [headers.join(","), ...chosen.map((user) => [user.id, user.handle, user.name, user.bio, user.location, user.followers, user.following, user.posts].map(csvCell).join(","))].join("\n");
@@ -785,7 +787,7 @@
   }
 
   function exportJob() {
-    if (!state.job) return showToast("当前没有导入任务");
+    if (!state.job) return showToast(t("当前没有导入任务"));
     const users = new Map(state.users.map((user) => [user.id, user]));
     const headers = ["USERID", "handle", "name", "status", "attempts", "http_status", "error_code", "error_path", "response_shape", "duration_ms", "last_error"];
     const csvCell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
@@ -813,7 +815,7 @@
   }
 
   function exportSnapshot() {
-    if (!state.job) return showToast("当前没有导入任务");
+    if (!state.job) return showToast(t("当前没有导入任务"));
     downloadJson(`x-list-job-${state.job.id}.json`, { schemaVersion: state.schemaVersion, exportedAt: Date.now(), job: state.job });
   }
 
@@ -828,8 +830,8 @@
       try {
         const parsed = JSON.parse(String(reader.result || ""));
         const imported = parsed?.job || parsed;
-        if (!imported?.id || !imported?.listId || !Array.isArray(imported.queue) || !imported.queue.length) throw new Error("任务快照结构不完整");
-        if (state.job && !["completed", "stopped"].includes(state.job.status)) throw new Error("请先暂停或归档当前任务");
+        if (!imported?.id || !imported?.listId || !Array.isArray(imported.queue) || !imported.queue.length) throw new Error(t("任务快照结构不完整"));
+        if (state.job && !["completed", "stopped"].includes(state.job.status)) throw new Error(t("请先暂停或归档当前任务"));
         imported.status = "stopped";
         imported.cooldownUntil = 0;
         imported.updatedAt = Date.now();
@@ -838,9 +840,9 @@
         state.listUrl = imported.listUrl || state.listUrl;
         persistNow();
         render();
-        showToast("任务快照已导入，校验通过后可继续");
+        showToast(t("任务快照已导入，校验通过后可继续"));
       } catch (error) {
-        showToast(`任务快照导入失败：${error?.message || "格式错误"}`);
+        showToast(t("任务快照导入失败：{0}", error?.message || t("格式错误")));
       }
     };
     reader.readAsText(file);
@@ -852,7 +854,7 @@
   }
 
   function retryHistory(historyId) {
-    if (state.job && state.job.status !== "completed" && state.job.status !== "stopped") return showToast("请先暂停或归档当前任务");
+    if (state.job && state.job.status !== "completed" && state.job.status !== "stopped") return showToast(t("请先暂停或归档当前任务"));
     const archived = state.history.find((entry) => entry.id === historyId);
     if (!archived) return;
     const copy = JSON.parse(JSON.stringify(archived));
@@ -878,11 +880,11 @@
     state.job = copy;
     persistNow();
     render();
-    showToast("失败项已复制到新任务，点击“继续”开始");
+    showToast(t("失败项已复制到新任务，点击“继续”开始"));
   }
 
   function deleteHistory(historyId) {
-    if (!window.confirm("删除这条历史任务记录？不会影响 X 列表里的已添加成员。")) return;
+    if (!window.confirm(t("删除这条历史任务记录？不会影响 X 列表里的已添加成员。"))) return;
     state.history = state.history.filter((entry) => entry.id !== historyId);
     persistNow();
     render();
@@ -912,7 +914,7 @@
     return new Promise((resolve) => {
       const timeout = setTimeout(() => {
         runtime.pendingAdds.delete(requestId);
-        resolve({ ok: false, retryable: true, resultKind: "failed", status: 0, message: "页面请求超时" });
+        resolve({ ok: false, retryable: true, resultKind: "failed", status: 0, message: t("页面请求超时") });
       }, 45000);
       runtime.pendingAdds.set(requestId, (result) => { clearTimeout(timeout); resolve(result); });
       window.postMessage({ source: SOURCE, kind: "ADD_MEMBER", requestId, listId, userId }, "*");
@@ -989,7 +991,7 @@
     job.cooldownUntil = 0;
     job.cooldownReason = "";
     await persistNow();
-    showToast("已取消批次等待，正在继续任务");
+    showToast(t("已取消批次等待，正在继续任务"));
     runJob();
   }
 
@@ -997,16 +999,16 @@
     if (runtime.running || !state.job) return;
     const job = state.job;
     if (!(await validateJobForResume(job))) return;
-    if (runtime.accountImport?.blocked) return showToast("名单解析中或账号查询冷却中，请稍后再开始导入任务");
+    if (runtime.accountImport?.blocked) return showToast(t("名单解析中或账号查询冷却中，请稍后再开始导入任务"));
     if (job.status === "completed") return;
     if (job.cooldownUntil && Date.now() < job.cooldownUntil) {
       job.status = "cooldown";
       renderJob();
       if (job.cooldownReason === "batch") {
         scheduleAutoResume(job);
-        showToast(`批次等待中，约 ${formatDuration(job.cooldownUntil - Date.now())} 后自动继续`);
+        showToast(t("批次等待中，约 {0} 后自动继续", formatDuration(job.cooldownUntil - Date.now())));
       } else {
-        showToast(`仍在冷却中，约 ${formatDuration(job.cooldownUntil - Date.now())} 后再继续`);
+        showToast(t("仍在冷却中，约 {0} 后再继续", formatDuration(job.cooldownUntil - Date.now())));
       }
       return;
     }
@@ -1045,7 +1047,7 @@
           job.cooldownUntil = Date.now() + cooldownFor(result.status);
           job.cooldownReason = "platform";
           await persistNow();
-          showToast(`X 暂停或拒绝了本次操作，${formatDuration(job.cooldownUntil - Date.now())} 后可继续`);
+          showToast(t("X 暂停或拒绝了本次操作，{0} 后可继续", formatDuration(job.cooldownUntil - Date.now())));
           break;
         } else {
           item.status = "failed";
@@ -1064,7 +1066,7 @@
           job.cooldownReason = "batch";
           await persistNow();
           scheduleAutoResume(job);
-          showToast(`已处理 ${completed} 人，进入批次暂停`);
+          showToast(t("已处理 {0} 人，进入批次暂停", completed));
           break;
         }
         await persistNow();
@@ -1088,36 +1090,36 @@
   async function validateJobForResume(job) {
     const parsed = parseListUrl(refs.listUrl.value || job.listUrl);
     if (!parsed || parsed.id !== String(job.listId) || parsed.id !== String(parseListUrl(job.listUrl)?.id || "")) {
-      showToast("目标列表链接与任务不一致，请恢复原链接或先归档任务");
+      showToast(t("目标列表链接与任务不一致，请恢复原链接或先归档任务"));
       return false;
     }
     if (!runtime.sessionFingerprint) {
-      showToast("尚未取得当前 X 会话指纹，请等待页面请求完成后再继续");
+      showToast(t("尚未取得当前 X 会话指纹，请等待页面请求完成后再继续"));
       return false;
     }
     if (job.ownerFingerprint && job.ownerFingerprint !== runtime.sessionFingerprint) {
-      showToast("当前 X 账号与创建任务时不同，已阻止续传");
+      showToast(t("当前 X 账号与创建任务时不同，已阻止续传"));
       return false;
     }
     const ids = job.queue.map((item) => String(item.userId));
     if (job.queueHash && job.queueHash !== await queueFingerprint(job.listId, ids)) {
-      showToast("任务队列校验失败，已阻止继续以避免错位添加");
+      showToast(t("任务队列校验失败，已阻止继续以避免错位添加"));
       return false;
     }
     return true;
   }
 
   async function startOrResume() {
-    if (runtime.accountImport?.blocked) return showToast("名单解析中或账号查询冷却中，请稍后再开始导入任务");
+    if (runtime.accountImport?.blocked) return showToast(t("名单解析中或账号查询冷却中，请稍后再开始导入任务"));
     if (runtime.running) return;
-    if (runtime.storageCorrupt) return showToast("本地状态结构异常，已进入只读保护，请导出/清理后再开始");
+    if (runtime.storageCorrupt) return showToast(t("本地状态结构异常，已进入只读保护，请导出/清理后再开始"));
     if (state.job && state.job.status !== "completed") return cancelBatchWaitAndResume();
     const parsed = parseListUrl(refs.listUrl.value);
-    if (!parsed) return showToast("请输入有效的 X 列表分享链接");
-    if (!state.selectedIds.length) return showToast("请先勾选要导入的用户");
-    if (state.selectedIds.length > 5000) return showToast("单个 X 列表最多容纳 5,000 个账号");
-    if (!refs.ackRisk.checked) return showToast("请先确认当前 X 会话的批量操作风险");
-    if (!runtime.sessionFingerprint) return showToast("尚未取得当前 X 会话指纹，请等待页面请求完成后再开始");
+    if (!parsed) return showToast(t("请输入有效的 X 列表分享链接"));
+    if (!state.selectedIds.length) return showToast(t("请先勾选要导入的用户"));
+    if (state.selectedIds.length > 5000) return showToast(t("单个 X 列表最多容纳 5,000 个账号"));
+    if (!refs.ackRisk.checked) return showToast(t("请先确认当前 X 会话的批量操作风险"));
+    if (!runtime.sessionFingerprint) return showToast(t("尚未取得当前 X 会话指纹，请等待页面请求完成后再开始"));
     state.listUrl = refs.listUrl.value.trim();
     state.settings = currentSettings();
     const queueHash = await queueFingerprint(parsed.id, state.selectedIds);
@@ -1151,13 +1153,13 @@
     state.job.cooldownReason = "";
     persistNow();
     renderJob();
-    showToast("任务已停止，未处理项仍保留，可稍后继续或归档");
+    showToast(t("任务已停止，未处理项仍保留，可稍后继续或归档"));
   }
 
   function archiveJob() {
-    if (!state.job) return showToast("当前没有活动任务");
-    if (runtime.running) return showToast("请先暂停任务，再结束任务");
-    if (!window.confirm("结束当前任务？结束后不会自动继续，并会保存在历史任务中。")) return;
+    if (!state.job) return showToast(t("当前没有活动任务"));
+    if (runtime.running) return showToast(t("请先暂停任务，再结束任务"));
+    if (!window.confirm(t("结束当前任务？结束后不会自动继续，并会保存在历史任务中。"))) return;
     const archived = JSON.parse(JSON.stringify({ ...state.job, status: state.job.status === "completed" ? "completed" : "stopped" }));
     clearCooldownTimers();
     state.history = [archived, ...(state.history || [])].slice(0, 20);
@@ -1198,11 +1200,12 @@
   async function init() {
     window.addEventListener("message", onMessage);
     chrome.runtime.onMessage.addListener((message) => { if (message?.type === "TOGGLE_PANEL") runtime.panelOpen ? closePanel() : openPanel(); });
+    await globalThis.XI18n.ready;
     createUi();
     try {
       loadState(await globalThis.XListStore.load());
     } catch (error) {
-      showToast(`读取本地状态失败：${error?.message || "storage error"}`);
+      showToast(t("读取本地状态失败：{0}", error?.message || "storage error"));
     }
     activateSource(state.activeSource);
     if (isBatchWaiting(state.job)) scheduleAutoResume(state.job);
