@@ -5,6 +5,10 @@
 <h1 align="center">X Follow to List</h1>
 
 <p align="center">
+  <a href="README.en.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.md">English + 中文</a>
+</p>
+
+<p align="center">
   <strong>Import a custom account list or filter your Following, then bulk add selected accounts to an X/Twitter List</strong><br>
   Free local extension for Chrome, Edge, and other Chromium browsers. No API key, no server.
 </p>
